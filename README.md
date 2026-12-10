@@ -1,5 +1,11 @@
 # 🤖 LLM-Powered Code Review Assistant
 
+## Review the project
+
+**Review a finding on a sample file.** Follow installation, then run `python review.py --file samples/bad_code.py` with configured provider access. Inspect the finding and source together. Read the fine-tuning section for the proposed production extension.
+
+[Samples](samples/) · [Entry point](review.py) · [Tests](tests/)
+
 > **Resume Bullets:**  
 > • Fine-tuned CodeLlama on 80K PR diffs for bug pattern classification.  
 > • Flagged 73% of known anti-patterns with <8% false positive rate.
