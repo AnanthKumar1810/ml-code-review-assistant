@@ -123,3 +123,9 @@ def test_finding_has_fix_hint():
     for f in findings:
         assert "fix_hint" in f
         assert len(f["fix_hint"]) > 5
+
+
+def test_ap002_immutable_tuple_default():
+    assert not any(hit["id"] == "AP002" for hit in heuristic_scan("def f(options=()): pass"))
+    for value in ("[]", "{}", "[ ]", "{ }"):
+        assert any(hit["id"] == "AP002" for hit in heuristic_scan(f"def f(options={value}): pass"))

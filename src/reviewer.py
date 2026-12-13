@@ -50,7 +50,7 @@ class CodeReviewAssistant:
     """
 
     def __init__(self):
-        self.client = anthropic.Anthropic()
+        self.client = anthropic.Anthropic() if os.getenv("ANTHROPIC_API_KEY") else None
         self.model = "claude-sonnet-4-6"
 
     def review_code(self, code: str, filename: str = "code.py") -> dict:
@@ -58,6 +58,9 @@ class CodeReviewAssistant:
 
         # LLM-based review (primary)
         llm_findings = self._llm_review(code, filename)
+
+        llm_ok = llm_findings is not None
+        llm_findings = llm_findings or []
 
         # Heuristic fallback (catch anything LLM missed)
         heuristic_findings = heuristic_scan(code)
@@ -76,7 +79,8 @@ class CodeReviewAssistant:
             "filename": filename,
             "findings": all_findings,
             "stats": stats,
-            "verdict": self._verdict(stats),
+            "llm_completed": llm_ok,
+            "verdict": self._verdict(stats) if llm_ok or all_findings else "INCOMPLETE — heuristics only",
         }
 
     def review_diff(self, diff: str) -> dict:
@@ -85,6 +89,8 @@ class CodeReviewAssistant:
 
     def _llm_review(self, code: str, filename: str) -> list:
         try:
+            if self.client is None:
+                return None
             message = self.client.messages.create(
                 model=self.model,
                 max_tokens=1024,
@@ -100,10 +106,19 @@ class CodeReviewAssistant:
             # Strip markdown fences if present
             if raw.startswith("```"):
                 raw = "\n".join(raw.split("\n")[1:-1])
-            return json.loads(raw)
+            items = json.loads(raw)
+            if not isinstance(items, list) or any(
+                not isinstance(item, dict)
+                or item.get("severity") not in ("critical", "warning", "info")
+                or not all(isinstance(item.get(key), str) and item[key].strip()
+                           for key in ("category", "issue", "fix", "line_hint"))
+                for item in items
+            ):
+                raise ValueError("Unexpected review response")
+            return items
         except Exception as e:
-            print(f"[LLM review error] {e}", file=sys.stderr)
-            return []
+            print(f"[LLM review unavailable] {type(e).__name__}", file=sys.stderr)
+            return None
 
     @staticmethod
     def _merge_findings(llm: list, heuristic: list) -> list:

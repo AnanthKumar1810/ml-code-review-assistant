@@ -29,7 +29,7 @@ ANTI_PATTERNS: List[AntiPattern] = [
     AntiPattern(
         id="AP002", name="Mutable default argument", severity="critical",
         description="Default mutable arguments are shared across all calls.",
-        regex=r"def\s+\w+\([^)]*=\s*(\[\]|\{\}|\(\))",
+        regex=r"def\s+\w+\([^)]*=\s*(\[\s*\]|\{\s*\})",
         fix_hint="Use None as default and initialise inside the function.",
     ),
     AntiPattern(
